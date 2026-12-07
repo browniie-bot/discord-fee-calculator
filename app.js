@@ -1,5 +1,11 @@
 const Discord = require("discord.js");
-const bot = new Discord.Client();
+const bot = new Discord.Client({
+  intents: [
+    Discord.GatewayIntentBits.Guilds,
+    Discord.GatewayIntentBits.GuildMessages,
+    Discord.GatewayIntentBits.MessageContent,
+  ],
+});
 
 require("dotenv").config();
 
@@ -10,28 +16,31 @@ const fees = {
   Goat: (n) => 0.095 * n + fees.Paypal(n - 0.095 * n),
 };
 
-bot.on("message", (msg) => {
+bot.on("messageCreate", (msg) => {
   if (msg.author.bot) return;
   if (!msg.content.startsWith("!fee")) return;
-  const [, number] = msg.content.split(" ");
-  const embed = new Discord.MessageEmbed();
+  const [, input] = msg.content.split(" ");
+  const number = Number(input);
+  const embed = new Discord.EmbedBuilder();
 
   if (isNaN(number))
     return msg.channel.send({
-      embed: {
-        color: 3447003,
-        description: ":interrobang: Argument must be a number.",
-      },
+      embeds: [
+        {
+          color: 3447003,
+          description: ":interrobang: Argument must be a number.",
+        },
+      ],
     });
 
   Object.keys(fees).forEach((fee) => {
-    embed.addField(
-      `${fee} Payout`,
-      `$${Number(number - fees[fee](number)).toFixed(2)}`
-    );
+    embed.addFields({
+      name: `${fee} Payout`,
+      value: `$${Number(number - fees[fee](number)).toFixed(2)}`,
+    });
   });
 
-  msg.channel.send(embed);
+  msg.channel.send({ embeds: [embed] });
 });
 
 bot.login(process.env.BOT_TOKEN);
